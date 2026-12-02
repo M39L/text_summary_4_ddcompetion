@@ -1,113 +1,46 @@
-# Document Summarization Project
+# Document Summarization Baseline
 
-This repository contains a simple document summarization pipeline created for a
-DrivenData-style competition.
+A Python batch-inference experiment using the pretrained `facebook/bart-large-cnn` model through Hugging Face Transformers. It reads documents from CSV, summarizes token-based chunks, and exports predictions. No fine-tuning is performed.
 
-The project focuses on loading documents from CSV files, generating summaries,
-and producing a valid submission file. Prompt engineering and advanced model
-configuration are intentionally out of scope at this stage.
+## Pipeline
 
----
+1. Read `paper_id` and `text` columns from `data/test_features.csv`.
+2. Select CUDA when available, otherwise CPU.
+3. Split text into token-based chunks and process up to the first six chunks.
+4. Skip chunks shorter than 80 whitespace-separated words; generate summaries with `do_sample=False`.
+5. Concatenate chunk summaries and retain up to 180 words. When none are generated, use the first 500 characters of the first chunk.
+6. Write `paper_id` and `summary` to `submission.csv`; rows with missing text are skipped.
 
-## Project Goals
+## Setup and run
 
-- Load competition documents from CSV files
-- Generate one-paragraph summaries
-- Produce a valid submission file
+```bash
+git clone https://github.com/M39L/text_summary_4_ddcompetion.git
+cd text_summary_4_ddcompetion
+python -m venv .venv
+```
 
----
+Activate `.venv` for your shell, then run from the repository root:
 
-## Project Structure
+```bash
+python -m pip install -r requirements.txt
+python -m src.inference
+```
 
-.
-├── data/
-│   ├── .gitkeep
-│   └── data_features.csv
-├── src/
-│   ├── chunking.py
-│   ├── inference.py
-│   ├── model.py
-│   ├── summarize.py
-│   └── __init__.py
-├── requirements.txt
-└── README.md
+Download the relevant dataset under its original terms and place the input file at `data/test_features.csv`. Model weights are downloaded on the first run; memory and runtime depend on the input and hardware.
 
----
+## Structure
 
-## Data
+- `src/model.py`: pretrained model loading and CPU/CUDA selection.
+- `src/chunking.py`: token-based chunking.
+- `src/summarize.py`: chunk inference, fallback, and output truncation.
+- `src/inference.py`: CSV input and batch output.
 
-Competition data is **not included** in this repository.
+## Scope and limitations
 
-### Required file
+This is an exploratory baseline, not a validated production summarizer. The repository does not establish summarization quality through a reproducible benchmark or human evaluation. The six-chunk limit can omit later content; concatenation and truncation can lose context, and model-generated summaries can contain unsupported statements. The fallback is an excerpt, not a generated summary.
 
-- `test_features.csv`
+Potential follow-up work includes a held-out evaluation set, comparison against an extractive baseline, factuality checks, and tests for empty or malformed inputs. These are not implemented capabilities.
 
-### How to add the data
+## Data and model terms
 
-1. Download `test_features.csv` from the DrivenData competition page
-2. Place it into the `data/` directory:
-
-data/test_features.csv
-
-The `.gitkeep` file ensures the `data/` directory exists in the repository.
-
----
-
-## Installation
-
-### 1. Clone the repository
-
-git clone https://github.com/your-username/your-repo-name.git
-cd your-repo-name
-
-### 2. Create a virtual environment (recommended)
-
-python -m venv venv
-source venv/bin/activate   # Linux / macOS
-venv\Scripts\activate    # Windows
-
-### 3. Install dependencies
-
-pip install -r requirements.txt
-
----
-
-## Usage
-
-### Generate summaries
-
-python src/summarize.py data/test_features.csv submission.csv
-
-This script:
-- Reads documents from `test_features.csv`
-- Generates a summary for each document using default model behavior
-- Saves results to `submission.csv`
-
----
-
-
----
-
-## Model Behavior
-
-- Summarization is performed using default model settings
-- No explicit prompt templates are defined
-- No manual prompt engineering is applied
-- Model configuration may change during experimentation
-
----
-
-## Notes
-
-- Dataset files are intentionally excluded from Git
-- The repository is focused on learning and experimentation
-- The codebase is expected to evolve during the competition
-![Leaderboard Screenshot](competition_results/placement.png)
----
-
-## License
-
-This project is provided for educational and research purposes only.
-
----
-
+Competition data is not redistributed. The pretrained model and datasets remain subject to their respective licenses and usage terms.
